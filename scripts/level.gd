@@ -22,6 +22,7 @@ var boss: Mob
 
 
 func build() -> void:
+	Lighting.zones = Lighting.ZONES
 	# Left boundary and a bedrock floor under the water for debris to land on.
 	solid(_box(-700, -2200, 700, BOTTOM + 2200))
 	solid(_box(-700, 1300, 15200, BOTTOM - 1300), false)
@@ -377,7 +378,7 @@ func pickup(kind: String, id: String, at: Vector2) -> void:
 	add_child(Pickup.make(kind, id, at))
 
 
-func companion(id: String, x: float, ground_y: float) -> void:
+func companion(id: String, x: float, ground_y: float) -> Hero:
 	var h: Hero = Vine.new() if id == "ivy" else Hero.new()
 	h.setup(id)
 	h.mode = Hero.Mode.IDLE
@@ -385,6 +386,7 @@ func companion(id: String, x: float, ground_y: float) -> void:
 	h.position = Vector2(x, ground_y - h.size.y * 0.5 - 1.0)
 	add_child(h)
 	recruitables.append(h)
+	return h
 
 
 func crate(x: float, y: float) -> Prop:

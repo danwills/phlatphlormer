@@ -32,13 +32,14 @@ var _buttons: Array[Dictionary] = [
 ## Shown instead while paused, in a row across the middle of the screen.
 var _menu: Array[Dictionary] = [
 	{id = "resume", action = &"pause", text = "Resume", color = Color(0.6, 1.0, 0.55)},
-	{id = "restart", action = &"restart", text = "Restart", color = Color(1.0, 0.6, 0.4)},
+	{id = "restart", action = &"restart", text = "Restart level", color = Color(1.0, 0.6, 0.4)},
 	{id = "mute", action = &"mute", text = "Sound", color = Color(0.45, 0.8, 1.0)},
 	{id = "res", action = &"render_scale", text = "Half res", color = Color(1.0, 0.9, 0.5)},
 	{id = "fullscreen", action = &"fullscreen", text = "Full screen", color = Color(1, 1, 1), on_release = true},
 	{id = "help", action = &"help", text = "Help", color = Color(0.85, 0.75, 1.0)},
+	{id = "new", action = &"new_game", text = "New game", color = Color(1.0, 0.45, 0.45)},
 ]
-var _again := {id = "again", action = &"restart", text = "Play again", color = Color(1.0, 0.9, 0.45), r = 60.0}
+var _again := {id = "again", action = &"next", text = "Next level", color = Color(1.0, 0.9, 0.45), r = 60.0}
 
 ## finger index -> the button dictionary it's holding, or "stick".
 var _fingers := {}
@@ -174,6 +175,7 @@ func _visible_buttons() -> Array[Dictionary]:
 			out.append(b)
 		return out
 	if Game.level_complete:
+		_again.text = "Play again" if Game.level >= Game.LEVEL_COUNT else "Next level"
 		_again.pos = Vector2(size.x * 0.5, size.y * 0.35 + 190.0)
 		out.append(_again)
 	var partner := Game.partner_of(Game.controlled) if Game.controlled else null

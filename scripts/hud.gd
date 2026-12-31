@@ -10,7 +10,7 @@ const HELP := [
 	"Recruit  E     Play as the other one  Tab / Q     Companion wait/follow  F",
 	"Team boost: jump while above your companion's head",
 	"Ivy: jump in mid-air to swing (Up arrow / wheel reels), jump lets go",
-	"Restart  R     Pause  Esc     Half resolution  F2     Full screen  F11     Sound  M     Hide this  F1",
+	"Restart level  R     Next level (after the boss)  Enter     Pause  Esc     Half resolution  F2     Full screen  F11     Sound  M     Hide this  F1",
 ]
 const TOUCH_HELP := [
 	"Move: slide a thumb on the left half     Hold Jump to glide or fly",
@@ -116,7 +116,9 @@ func _draw() -> void:
 	_powerups(Vector2(view.x - 304.0, 58.0))
 	_draw_banner(view)
 
-	var my := 30.0
+	_text(Vector2(0, 18.0), "Level %d of %d: %s" % [Game.level, Game.LEVEL_COUNT, Game.LEVEL_NAMES[Game.level - 1]],
+			13, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, view.x)
+	var my := 44.0
 	for m in _messages:
 		var a := clampf(float(m.t), 0.0, 1.0)
 		_text(Vector2(0, my), m.text, 18, Color(1, 1, 0.9, a), HORIZONTAL_ALIGNMENT_CENTER, view.x)
@@ -132,12 +134,18 @@ func _draw() -> void:
 
 	if Game.level_complete:
 		draw_rect(Rect2(0, view.y * 0.35, view.x, 110), Color(0, 0, 0, 0.45))
-		_text(Vector2(0, view.y * 0.35 + 50.0), "Level complete!", 36, Color(1.0, 0.9, 0.45), HORIZONTAL_ALIGNMENT_CENTER, view.x)
-		_text(Vector2(0, view.y * 0.35 + 86.0), "The Bramble King is defeated. Golden Acorns: %d / %d. %s" % [Game.acorns, Game.acorn_total,
-				"Tap Play again below." if Game.touch else "Press R to play again."], 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, view.x)
+		var last := Game.level >= Game.LEVEL_COUNT
+		var next := ("Tap Play again below." if Game.touch else "Press Enter to play again from level 1.") if last \
+				else ("Tap Next level below." if Game.touch else "Press Enter for level %d." % (Game.level + 1))
+		_text(Vector2(0, view.y * 0.35 + 50.0), "You beat all %d levels!" % Game.LEVEL_COUNT if last else "Level complete!",
+				36, Color(1.0, 0.9, 0.45), HORIZONTAL_ALIGNMENT_CENTER, view.x)
+		_text(Vector2(0, view.y * 0.35 + 86.0), "Golden Acorns: %d / %d. %s" % [Game.acorns, Game.acorn_total, next],
+				16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, view.x)
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, view), Color(0, 0, 0, 0.4))
 		_text(Vector2(0, view.y * 0.5), "Paused", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, view.x)
+		if not Game.touch:
+			_text(Vector2(0, view.y * 0.5 + 36.0), "N: new game from level 1", 15, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, view.x)
 
 
 func _acorn_counter(view: Vector2) -> void:

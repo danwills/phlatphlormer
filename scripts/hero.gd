@@ -572,7 +572,7 @@ func take_damage(amount: float, from_pos: Vector2, knock := Vector2.ZERO) -> voi
 	if dead or mode == Mode.IDLE or _invuln > 0.0 or _zip_t > 0.0:
 		return
 	var a: Dictionary = Game.ARMOURS[armour_id]
-	hp -= amount * (1.0 - float(a.reduction))
+	hp -= amount * Game.damage_scale() * (1.0 - float(a.reduction))
 	_invuln = 0.9
 	_hurt = 0.35
 	momentum = 0.0

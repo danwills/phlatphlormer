@@ -28,6 +28,10 @@ const ZONES := [
 		birds = 0.0, insects = 0.2, wind = 0.35, drone = 1.0, echo = 0.28},
 ]
 
+## The zones of the level being played: ZONES for level 1, and LevelGen
+## builds its own from them.
+static var zones: Array = ZONES
+
 ## How dark it is where the camera is, 0 to 1. Heroes carry a faint glow
 ## that grows with it.
 static var darkness := 0.0
@@ -41,15 +45,15 @@ var _halo: ColorRect
 ## The blended zone settings at world x.
 static func zone_at(x: float) -> Dictionary:
 	var i := 0
-	while i + 1 < ZONES.size() and x >= float(ZONES[i + 1].x):
+	while i + 1 < zones.size() and x >= float(zones[i + 1].x):
 		i += 1
-	var z: Dictionary = ZONES[i]
+	var z: Dictionary = zones[i]
 	if i == 0:
 		return z
 	var t := clampf((x - float(z.x)) / BLEND + 0.5, 0.0, 1.0)
 	if t >= 1.0:
 		return z
-	var prev: Dictionary = ZONES[i - 1]
+	var prev: Dictionary = zones[i - 1]
 	t = smoothstep(0.0, 1.0, t)
 	var out := {}
 	for key: String in z:

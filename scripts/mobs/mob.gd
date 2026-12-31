@@ -17,6 +17,8 @@ var facing := -1
 var flash := 0.0
 var stun := 0.0
 var anim_t := 0.0
+## Whether max_hp grows with the level number (bosses scale themselves).
+var level_scaled := true
 
 var _contact: Area2D
 
@@ -32,6 +34,8 @@ func _behave(_delta: float) -> void:
 func _ready() -> void:
 	add_to_group("mobs")
 	_configure()
+	if level_scaled:
+		max_hp *= Game.mob_hp_scale()
 	hp = max_hp
 	z_index = 2
 	collision_layer = Game.L_MOBS

@@ -79,6 +79,11 @@ const RELICS := {
 		effect = "Mossy grows up to 3 bouncier, glowing mushrooms and heals twice as fast."},
 }
 
+const LEVEL_COUNT := 10
+const LEVEL_NAMES := ["Verdant Hollow", "Thornback Ridge", "Mirewood", "Hollow Stag Glade", "Wasp Spire Wilds",
+		"Stoneroot Deeps", "Fungal Barony", "Stormheron Cliffs", "Emberwood", "The Rotwood Heart"]
+const SAVE_PATH := "user://progress.cfg"
+
 const FLIGHT := [
 	{name = "None", hint = ""},
 	{name = "Double Jump", hint = "Press jump again in mid-air."},
@@ -109,6 +114,13 @@ var touch := false
 ## Where the touch controls are aiming, or zero to aim the way you're facing.
 var touch_aim := Vector2.ZERO
 
+## The level being played, 1 to LEVEL_COUNT.
+var level := 1
+## What the party brings into this level: {party = [hero ids], flight,
+## relics = [ids], gear = {hero id: [weapon, armour]}}. Restarting a level
+## starts again from this; finishing one saves the new state for the next.
+var carry := {}
+
 var _shake := 0.0
 var _wheel := 0.0
 
@@ -117,6 +129,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	touch = DisplayServer.is_touchscreen_available()
+	_load_progress()
+	# For testing: `godot --path . -- --level=5` starts on that level.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--level="):
+			level = clampi(int(arg.trim_prefix("--level=")), 1, LEVEL_COUNT)
 
 
 func reset() -> void:
@@ -133,6 +150,53 @@ func reset() -> void:
 	relics.clear()
 	checkpoint = Vector2.ZERO
 	_shake = 0.0
+	flight_level = int(carry.get("flight", 0))
+	for id: String in carry.get("relics", []):
+		relics[id] = true
+
+
+## Moves on to the next level, bringing the party and their gear along.
+func advance(heroes: Array) -> void:
+	var gear := {}
+	for h: Hero in heroes:
+		gear[h.hero_id] = [h.weapon_id, h.armour_id]
+	var ids: Array = party.map(func(h: Hero) -> String: return h.hero_id)
+	carry = {party = ids, flight = flight_level, relics = relics.keys(), gear = gear}
+	level = mini(level + 1, LEVEL_COUNT)
+	_save_progress()
+
+
+## Back to level 1 with nothing.
+func new_game() -> void:
+	level = 1
+	carry = {}
+	_save_progress()
+
+
+## Enemies hit harder further into the game.
+func damage_scale() -> float:
+	return 1.0 + 0.07 * (level - 1)
+
+
+## And take more hitting.
+func mob_hp_scale() -> float:
+	return 1.0 + 0.2 * (level - 1)
+
+
+func _save_progress() -> void:
+	var f := ConfigFile.new()
+	f.set_value("progress", "level", level)
+	f.set_value("progress", "carry", carry)
+	f.save(SAVE_PATH)
+
+
+func _load_progress() -> void:
+	var f := ConfigFile.new()
+	if f.load(SAVE_PATH) != OK:
+		return
+	level = clampi(int(f.get_value("progress", "level", 1)), 1, LEVEL_COUNT)
+	var c = f.get_value("progress", "carry", {})
+	carry = c if c is Dictionary else {}
 
 
 func _process(delta: float) -> void:
@@ -300,6 +364,8 @@ func _setup_input() -> void:
 	_bind("fullscreen", [KEY_F11])
 	_bind("mute", [KEY_M])
 	_bind("restart", [KEY_R], [JOY_BUTTON_BACK])
+	_bind("next", [KEY_ENTER, KEY_KP_ENTER])
+	_bind("new_game", [KEY_N])
 	_bind("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_bind("help", [KEY_F1, KEY_H])
 

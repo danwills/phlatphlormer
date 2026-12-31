@@ -28,11 +28,14 @@ func _ready() -> void:
 	add_child(world)
 	Game.world = world
 
-	level = Level.new()
+	if Game.level == 1:
+		level = Level.new()
+	else:
+		var gen := LevelGen.new()
+		gen.number = Game.level
+		level = gen
 	world.add_child(level)
 	level.build()
-	for h in level.recruitables:
-		h.died.connect(_on_hero_died)
 	if level.boss:
 		level.boss.connect("defeated", _on_boss_defeated)
 
@@ -40,10 +43,13 @@ func _ready() -> void:
 	boxy.mode = Hero.Mode.CONTROLLED
 	boxy.position = level.spawn_point
 	world.add_child(boxy)
-	boxy.died.connect(_on_hero_died)
 	Game.party.append(boxy)
 	Game.controlled = boxy
 	Game.checkpoint = level.spawn_point
+	_bring_party(boxy)
+	for h in level.recruitables:
+		h.died.connect(_on_hero_died)
+	boxy.died.connect(_on_hero_died)
 
 	camera = Camera2D.new()
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
@@ -81,7 +87,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(_fit_screen)
 	_fit_screen()
 	Audio.music("explore")
-	Game.say("Welcome to Verdant Hollow! %d Golden Acorns are hidden here." % Game.acorn_total)
+	Game.say("Level %d: %s! %d Golden Acorns are hidden here." % [Game.level, Game.LEVEL_NAMES[Game.level - 1], Game.acorn_total])
 
 
 func _physics_process(delta: float) -> void:
@@ -97,6 +103,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("restart"):
 		get_tree().paused = false
 		get_tree().reload_current_scene()
+	elif event.is_action_pressed("new_game") and get_tree().paused:
+		Game.new_game()
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+	elif Game.level_complete and (event.is_action_pressed("next") or event.is_action_pressed("interact")):
+		_next_level()
 	elif event.is_action_pressed("help"):
 		hud.show_help = not hud.show_help
 	elif event.is_action_pressed("render_scale"):
@@ -242,7 +254,39 @@ func _respawn(h: Hero) -> void:
 
 func _on_boss_defeated() -> void:
 	Game.level_complete = true
-	Game.say("The Bramble King is defeated!")
+	Game.say("%s is defeated!" % level.boss.get("title"))
+
+
+## On to the next level with the party and everyone's gear, or back to the
+## start after the last one.
+func _next_level() -> void:
+	if Game.level >= Game.LEVEL_COUNT:
+		Game.new_game()
+	else:
+		var heroes: Array = Game.party.duplicate()
+		for h in level.recruitables:
+			if not heroes.has(h):
+				heroes.append(h)
+		Game.advance(heroes)
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Gear carried over from the last level, and the companion who came along,
+## standing just behind Boxy.
+func _bring_party(boxy: Hero) -> void:
+	var gear: Dictionary = Game.carry.get("gear", {})
+	var party: Array = Game.carry.get("party", [])
+	if party.size() > 1:
+		var h := level.companion(party[1], level.spawn_point.x - 50.0, level.spawn_point.y + 30.0)
+		Game.party.append(h)
+		h.set_mode(Hero.Mode.FOLLOW)
+	for h: Hero in [boxy] + level.recruitables:
+		if gear.has(h.hero_id):
+			h.weapon_id = gear[h.hero_id][0]
+			h.armour_id = gear[h.hero_id][1]
+			h.max_hp = h.base_hp + float(Game.ARMOURS[h.armour_id].hp)
+			h.hp = h.max_hp
 
 
 func _ambient_particles() -> void:
