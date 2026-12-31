@@ -1,6 +1,6 @@
 # Phlatphlormer
 
-A lush 2D platformer prototype in Godot 4.7. All the art is generated in code: there are no image files.
+A lush 2D platformer prototype in Godot 4.8. All the art is generated in code: there are no image files.
 
 Run it with `godot --path .`, or open the folder in the editor and press F5.
 
@@ -131,7 +131,7 @@ There are no audio files: every sound is synthesised in code.
 
 ## Web build (iPad, or any browser)
 
-`export_presets.cfg` has a single-threaded **Web** preset, so it needs no special server headers. It uses the 4.7.2 web export templates.
+`export_presets.cfg` has a single-threaded **Web** preset, so it needs no special server headers. It uses the 4.8 web export templates.
 
 To build:
 1. `godot --headless -s tools/bake_sounds.gd`, if the sound changed.
